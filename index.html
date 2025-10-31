@@ -1,0 +1,558 @@
+  <!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev's Functional Clock</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Pulsing Background Effect */
+        .unique-background {
+            background: linear-gradient(270deg, #111827, #1f2937, #111827);
+            background-size: 600% 600%;
+            animation: pulse-bg 16s ease infinite;
+        }
+        @keyframes pulse-bg {
+            0%{background-position:0% 50%}
+            50%{background-position:100% 50%}
+            100%{background-position:0% 50%}
+        }
+
+        .toggle-checkbox:checked + .toggle-label { background-color: #8ab4f8; }
+        .toggle-checkbox:checked + .toggle-label .toggle-ball { transform: translateX(1.25rem); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .timer-input {
+            background: #2d2f31; border: none; color: #e8eaed;
+            text-align: center; width: 5rem; font-size: 3rem;
+        }
+        .timer-input:focus { outline: none; }
+
+        /* Custom CSS Media Query for Timer/Stopwatch inputs on large screens */
+        @media (min-width: 1024px) {
+            .timer-input {
+                width: 6rem; 
+                font-size: 4rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex flex-col h-full max-w-md mx-auto sm:max-w-xl md:max-w-3xl lg:max-w-5xl unique-background">
+
+    <main class="flex-grow overflow-y-auto no-scrollbar p-4 md:p-8">
+        <div id="alarms" class="page">
+            <h1 class="text-3xl font-bold mb-6 text-gray-100">Dev's Clock</h1>
+            <div id="alarms-list" class="space-y-3">
+            </div>
+            <button id="add-alarm-btn" class="fixed bottom-24 right-8 bg-green-700 hover:bg-green-600 text-white rounded-full p-4 shadow-lg focus:outline-none z-20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            </button>
+        </div>
+
+        <div id="world-clock" class="page hidden">
+            <h1 class="text-3xl font-bold mb-4 text-gray-100">World Clock</h1>
+            <div id="world-clock-list" class="space-y-4">
+            </div>
+        </div>
+
+        <div id="timer" class="page hidden flex flex-col items-center justify-center h-full">
+            <div id="timer-display" class="text-6xl lg:text-8xl font-mono flex items-center justify-center space-x-2">
+                <span id="timer-h">00</span><span>:</span><span id="timer-m">00</span><span>:</span><span id="timer-s">00</span>
+            </div>
+             <div id="timer-inputs" class="text-6xl lg:text-8xl font-mono flex items-center justify-center space-x-2 hidden">
+                <input type="number" id="input-h" class="timer-input" value="00" min="0" max="23"><span>:</span>
+                <input type="number" id="input-m" class="timer-input" value="00" min="0" max="59"><span>:</span>
+                <input type="number" id="input-s" class="timer-input" value="05" min="0" max="59">
+            </div>
+            <div class="flex space-x-4 mt-8">
+                <button id="timer-start-btn" class="bg-green-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold">Start</button>
+                <button id="timer-pause-btn" class="bg-gray-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold hidden">Pause</button>
+                <button id="timer-reset-btn" class="bg-gray-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold">Reset</button>
+            </div>
+        </div>
+
+        <div id="stopwatch" class="page hidden flex flex-col items-center justify-center h-full">
+            <div class="text-7xl lg:text-9xl font-mono mb-8">
+                <span id="stopwatch-m">00</span>:<span id="stopwatch-s">00</span>.<span id="stopwatch-ms" class="text-5xl lg:text-7xl">00</span>
+            </div>
+            <div class="flex space-x-4">
+                <button id="stopwatch-start-btn" class="bg-green-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold">Start</button>
+                <button id="stopwatch-stop-btn" class="bg-red-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold hidden">Stop</button>
+                <button id="stopwatch-reset-btn" class="bg-gray-700 text-white rounded-full p-4 w-24 h-24 lg:w-32 lg:h-32 flex items-center justify-center text-xl lg:text-2xl font-semibold">Lap</button>
+            </div>
+            <div id="laps-container" class="w-full mt-8 text-center text-lg md:w-3/4 lg:w-1/2"></div>
+        </div>
+    </main>
+
+    <nav class="bg-gray-800 fixed bottom-0 left-0 right-0 grid grid-cols-4 gap-1 p-2 max-w-md mx-auto sm:max-w-xl md:max-w-3xl lg:max-w-5xl">
+        <button data-page="alarms" class="nav-btn flex flex-col items-center text-blue-400 p-2 rounded-lg">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 00-1 1v1a1 1 0 002 0V3a1 1 0 00-1-1zM4 10a1 1 0 01-1-1H2a1 1 0 010-2h1a1 1 0 011 1zM16 10a1 1 0 01-1-1h-1a1 1 0 110-2h1a1 1 0 011 1zM9 16a1 1 0 011-1v1a1 1 0 11-2 0v-1a1 1 0 011 1zM10 4a6 6 0 100 12 6 6 0 000-12zM2.25 10a7.75 7.75 0 1115.5 0 7.75 7.75 0 01-15.5 0z"></path></svg>
+            <span class="text-xs">Alarms</span>
+        </button>
+        <button data-page="world-clock" class="nav-btn flex flex-col items-center text-gray-400 p-2 rounded-lg">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a1 1 0 00-2 0 1.5 1.5 0 01-1.5-1.5.5.5 0 01.5-.5c.2 0 .368.08.49.208a2.5 2.5 0 004.02 0c.122-.128.29-.208.49-.208.276 0 .5.224.5.5A1.5 1.5 0 0113 8v.5a1 1 0 102 0V7.5a1.5 1.5 0 011.5-1.5c.526 0 .988-.27 1.256-.732a6.01 6.01 0 011.912 2.706C15.988 8.27 16 8.5 16 9c0 1.88-1.12 3.5-2.764 4.232a6.023 6.023 0 01-2.706 1.912C10.27 15.988 10 16 9.5 16c-.5 0-.962-.026-1.232-.076a6.023 6.023 0 01-2.706-1.912A5.998 5.998 0 014 9c0-.5.012-.73.076-1.002z" clip-rule="evenodd"></path></svg>
+            <span class="text-xs">World clock</span>
+        </button>
+        <button data-page="timer" class="nav-btn flex flex-col items-center text-gray-400 p-2 rounded-lg">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.414-1.414L11 9.586V6z" clip-rule="evenodd"></path></svg>
+            <span class="text-xs">Timers</span>
+        </button>
+        <button data-page="stopwatch" class="nav-btn flex flex-col items-center text-gray-400 p-2 rounded-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span class="text-xs">Stopwatch</span>
+        </button>
+    </nav>
+
+    <div id="alarm-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden z-30">
+        <div class="bg-gray-800 rounded-lg p-6 w-11/12 max-w-sm">
+            <h2 class="text-xl font-bold mb-4">Add Alarm</h2>
+            <div class="flex justify-center items-center space-x-2 mb-4">
+                <input id="alarm-hour" type="number" min="1" max="12" class="bg-gray-700 text-white text-4xl w-20 text-center rounded" value="6">
+                <span class="text-4xl">:</span>
+                <input id="alarm-minute" type="number" min="0" max="59" class="bg-gray-700 text-white text-4xl w-20 text-center rounded" value="30">
+                <select id="alarm-ampm" class="bg-gray-700 text-white text-2xl rounded p-2"><option>AM</option><option>PM</option></select>
+            </div>
+            <div class="mb-4"><div id="alarm-days" class="flex justify-center space-x-1"></div></div>
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-alarm" class="px-4 py-2 rounded text-gray-300">Cancel</button>
+                <button id="save-alarm" class="px-4 py-2 rounded bg-blue-500 text-white">Save</button>
+            </div>
+        </div>
+    </div>
+    <div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg p-8 w-11/12 max-w-sm text-center">
+            <h2 id="alert-title" class="text-2xl font-bold mb-2">Time's Up!</h2>
+            <p id="alert-message" class="text-lg mb-4"></p>
+            <button id="alert-ok" class="px-6 py-2 rounded bg-blue-500 text-white">OK</button>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- STATE MANAGEMENT ---
+    let alarms = [{ id: 1, hour: 4, minute: 35, ampm: 'AM', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], active: true }];
+    let worldClocks = [
+        { name: 'New York', timeZone: 'America/New_York' },
+        { name: 'London', timeZone: 'Europe/London' },
+        { name: 'Tokyo', timeZone: 'Asia/Tokyo' },
+        { name: 'Dubai', timeZone: 'Asia/Dubai' }
+    ];
+    let timerInterval, stopwatchInterval;
+    let timerSeconds = 0, stopwatchMilliseconds = 0;
+    
+    // Initialize Web Audio API components
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    let alarmSound = null;
+
+    // --- DOM ELEMENTS ---
+    const pages = document.querySelectorAll('.page');
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const alarmsList = document.getElementById('alarms-list');
+    const addAlarmBtn = document.getElementById('add-alarm-btn');
+    const alarmModal = document.getElementById('alarm-modal');
+    const cancelAlarmBtn = document.getElementById('cancel-alarm');
+    const saveAlarmBtn = document.getElementById('save-alarm');
+    const alarmDaysContainer = document.getElementById('alarm-days');
+    const worldClockList = document.getElementById('world-clock-list');
+
+    // --- NAVIGATION ---
+    navButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const pageId = button.dataset.page;
+            // Hide all pages
+            pages.forEach(p => p.classList.add('hidden'));
+            // Show the selected page
+            document.getElementById(pageId).classList.remove('hidden');
+            // Update button colors
+            navButtons.forEach(b => b.classList.replace('text-blue-400', 'text-gray-400'));
+            button.classList.replace('text-gray-400', 'text-blue-400');
+            // Hide/show the floating '+' alarm button
+            addAlarmBtn.classList.toggle('hidden', pageId !== 'alarms');
+        });
+    });
+
+    // --- ALARMS ---
+    function renderAlarms() {
+        alarmsList.innerHTML = '';
+        if (alarms.length === 0) {
+            alarmsList.innerHTML = '<p class="text-gray-500 text-center mt-8">No alarms set.</p>';
+            return;
+        }
+        
+        // Sort alarms chronologically (12-hour time converted to 24-hour minutes for sorting)
+        alarms.sort((a, b) => {
+            const timeToMinutes = (h, m, ampm) => {
+                let hour24 = h;
+                if (ampm === 'PM' && h !== 12) hour24 = h + 12;
+                if (ampm === 'AM' && h === 12) hour24 = 0;
+                return hour24 * 60 + m;
+            };
+            const timeA = timeToMinutes(a.hour, a.minute, a.ampm);
+            const timeB = timeToMinutes(b.hour, b.minute, b.ampm);
+            return timeA - timeB;
+        });
+
+        alarms.forEach(alarm => {
+            const daysStr = alarm.days.length === 7 ? 'Every day' : alarm.days.join(', ');
+            const minuteStr = String(alarm.minute).padStart(2, '0');
+            const alarmEl = document.createElement('div');
+            alarmEl.className = 'bg-gray-800 p-4 rounded-lg flex items-center justify-between';
+            alarmEl.innerHTML = `
+                <div>
+                    <span class="text-5xl font-light">${alarm.hour}:${minuteStr}</span>
+                    <span class="text-2xl ml-2">${alarm.ampm}</span>
+                    <p class="text-gray-400">${daysStr}</p>
+                </div>
+                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" data-id="${alarm.id}" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" ${alarm.active ? 'checked' : ''}/>
+                    <label for="toggle-${alarm.id}" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-600 cursor-pointer"></label>
+                </div>`;
+            alarmsList.appendChild(alarmEl);
+        });
+    }
+    
+    // Toggle alarm active state
+    alarmsList.addEventListener('click', e => {
+        if (e.target.classList.contains('toggle-checkbox')) {
+            const alarmId = parseInt(e.target.dataset.id);
+            const alarm = alarms.find(a => a.id === alarmId);
+            if (alarm) alarm.active = e.target.checked;
+        }
+    });
+
+    // --- ALARM MODAL ---
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    // Generate day buttons
+    alarmDaysContainer.innerHTML = days.map(day => `<button data-day="${day}" class="day-btn bg-gray-700 w-10 h-10 rounded-full">${day.substring(0,1)}</button>`).join('');
+    const dayButtons = alarmDaysContainer.querySelectorAll('.day-btn');
+    
+    // Toggle day selection
+    dayButtons.forEach(btn => btn.addEventListener('click', () => {
+        btn.classList.toggle('bg-gray-700');
+        btn.classList.toggle('bg-blue-500');
+    }));
+
+    function openAlarmModal() {
+        // Reset modal to default values
+        document.getElementById('alarm-hour').value = 6;
+        document.getElementById('alarm-minute').value = '30';
+        document.getElementById('alarm-ampm').value = 'AM';
+        dayButtons.forEach(btn => {
+            btn.classList.add('bg-gray-700');
+            btn.classList.remove('bg-blue-500');
+        });
+        alarmModal.classList.remove('hidden');
+    }
+
+    function closeAlarmModal() {
+        alarmModal.classList.add('hidden');
+    }
+
+    function saveAlarm() {
+        // Validation and data collection
+        const hour = parseInt(document.getElementById('alarm-hour').value);
+        const minute = parseInt(document.getElementById('alarm-minute').value);
+        const ampm = document.getElementById('alarm-ampm').value;
+        const selectedDays = [...dayButtons].filter(b => b.classList.contains('bg-blue-500')).map(b => b.dataset.day);
+        
+        if (selectedDays.length > 0) {
+            // Add new alarm
+            alarms.push({ id: Date.now(), hour, minute, ampm, days: selectedDays, active: true });
+            renderAlarms();
+            closeAlarmModal();
+        } else {
+            showAlert('No Days Selected', 'Please select at least one day for the alarm to ring.');
+        }
+    }
+    
+    addAlarmBtn.addEventListener('click', openAlarmModal);
+    cancelAlarmBtn.addEventListener('click', closeAlarmModal);
+    saveAlarmBtn.addEventListener('click', saveAlarm);
+
+
+    // --- WORLD CLOCK ---
+    function renderWorldClocks() {
+        // Only update if the world-clock page is visible to save resources
+        if (document.getElementById('world-clock').classList.contains('hidden')) return;
+
+        worldClockList.innerHTML = '';
+        const now = new Date();
+        const nowUtcMs = now.getTime() + (now.getTimezoneOffset() * 60000); // Current time in UTC milliseconds
+
+        worldClocks.forEach(city => {
+            const cityOptions = { timeZone: city.timeZone, hour: '2-digit', minute: '2-digit', hour12: true };
+            const timeString = now.toLocaleTimeString('en-US', cityOptions);
+            const dateOptions = { timeZone: city.timeZone, weekday: 'short' };
+            const dateString = now.toLocaleDateString('en-US', dateOptions);
+
+            // Calculate offset (a rough but effective method)
+            const cityTime = new Date(now.toLocaleString('en-US', cityOptions));
+            const cityMs = cityTime.getTime();
+            
+            // Calculate actual UTC offset for display
+            const offsetDate = new Date(now.toLocaleString('en-US', { timeZone: city.timeZone }));
+            const offsetUtcMs = offsetDate.getTime() + (offsetDate.getTimezoneOffset() * 60000);
+            const offsetHours = (offsetUtcMs - nowUtcMs) / (1000 * 60 * 60);
+            
+            let offsetStr;
+            if (offsetHours === 0) {
+                 offsetStr = 'Local Time';
+            } else if (offsetHours > 0) {
+                offsetStr = `+${offsetHours} HRS`;
+            } else {
+                offsetStr = `${offsetHours} HRS`;
+            }
+
+
+            const clockEl = document.createElement('div');
+            clockEl.className = 'flex justify-between items-center bg-gray-800 p-4 rounded-lg';
+            clockEl.innerHTML = `
+                <div>
+                    <p class="text-2xl">${city.name}</p>
+                    <p class="text-gray-400">${dateString}, ${offsetStr}</p>
+                </div>
+                <p class="text-5xl font-light">${timeString}</p>
+            `;
+            worldClockList.appendChild(clockEl);
+        });
+    }
+
+    // --- TIMER, STOPWATCH ---
+    const timerDisplay = document.getElementById('timer-display'), timerInputs = document.getElementById('timer-inputs'), timerStartBtn = document.getElementById('timer-start-btn'), timerPauseBtn = document.getElementById('timer-pause-btn'), timerResetBtn = document.getElementById('timer-reset-btn');
+    let initialTimerSeconds = 5; // Default initial time
+
+    function updateTimerDisplay() {
+        const h = Math.floor(timerSeconds / 3600);
+        const m = Math.floor((timerSeconds % 3600) / 60);
+        const s = timerSeconds % 60;
+        document.getElementById('timer-h').textContent = String(h).padStart(2, '0');
+        document.getElementById('timer-m').textContent = String(m).padStart(2, '0');
+        document.getElementById('timer-s').textContent = String(s).padStart(2, '0');
+    }
+
+    function startTimer() {
+        if (timerInterval) return; // Prevent double starting
+        
+        // Only set the initial time from inputs if the timer is at 0 (not resuming)
+        if (timerSeconds <= 0) {
+             const h = parseInt(document.getElementById('input-h').value) || 0;
+             const m = parseInt(document.getElementById('input-m').value) || 0;
+             const s = parseInt(document.getElementById('input-s').value) || 0;
+             initialTimerSeconds = h * 3600 + m * 60 + s;
+             timerSeconds = initialTimerSeconds;
+        }
+        
+        if (timerSeconds <= 0) {
+            showAlert('Invalid Time', 'Please set a time greater than 0.');
+            return;
+        }
+
+        // Switch views and buttons
+        timerInputs.classList.add('hidden'); 
+        timerDisplay.classList.remove('hidden');
+        timerStartBtn.classList.add('hidden'); 
+        timerPauseBtn.classList.remove('hidden');
+
+        timerInterval = setInterval(() => {
+            timerSeconds--;
+            updateTimerDisplay();
+            if (timerSeconds <= 0) {
+                clearInterval(timerInterval); 
+                playAlarmSound('Time is Up!'); // Use alarm sound for timer completion
+                showAlert("Time's Up!", 'Your timer has finished.'); 
+                resetTimer(); // Automatically reset
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() { 
+        clearInterval(timerInterval); 
+        timerInterval = null;
+        timerStartBtn.textContent = 'Resume'; 
+        timerStartBtn.classList.remove('hidden'); 
+        timerPauseBtn.classList.add('hidden'); 
+    }
+
+    function resetTimer() { 
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerSeconds = initialTimerSeconds; 
+        updateTimerDisplay(); 
+        
+        // Return to input view
+        timerDisplay.classList.add('hidden'); 
+        timerInputs.classList.remove('hidden'); 
+        timerStartBtn.textContent = 'Start'; 
+        timerStartBtn.classList.remove('hidden'); 
+        timerPauseBtn.classList.add('hidden'); 
+    }
+
+    // Initialize timer to show inputs
+    timerDisplay.classList.add('hidden');
+    timerInputs.classList.remove('hidden');
+    updateTimerDisplay();
+
+    timerStartBtn.addEventListener('click', startTimer); 
+    timerPauseBtn.addEventListener('click', pauseTimer); 
+    timerResetBtn.addEventListener('click', resetTimer);
+    
+    // Stopwatch logic
+    const stopwatchStartBtn = document.getElementById('stopwatch-start-btn'), stopwatchStopBtn = document.getElementById('stopwatch-stop-btn'), stopwatchResetBtn = document.getElementById('stopwatch-reset-btn'), lapsContainer = document.getElementById('laps-container');
+    
+    function updateStopwatchDisplay() {
+        const m = Math.floor(stopwatchMilliseconds / 60000);
+        const s = Math.floor((stopwatchMilliseconds % 60000) / 1000);
+        const ms = Math.floor((stopwatchMilliseconds % 1000) / 10); // Displaying centiseconds
+        document.getElementById('stopwatch-m').textContent = String(m).padStart(2, '0'); 
+        document.getElementById('stopwatch-s').textContent = String(s).padStart(2, '0'); 
+        document.getElementById('stopwatch-ms').textContent = String(ms).padStart(2, '0');
+    }
+    
+    function startStopwatch() {
+        stopwatchStartBtn.classList.add('hidden'); 
+        stopwatchStopBtn.classList.remove('hidden'); 
+        stopwatchResetBtn.textContent = 'Lap'; // Reset button becomes Lap button
+        stopwatchInterval = setInterval(() => { 
+            stopwatchMilliseconds += 10; // Increment by 10ms
+            updateStopwatchDisplay(); 
+        }, 10);
+    }
+    
+    function stopStopwatch() { 
+        clearInterval(stopwatchInterval); 
+        stopwatchInterval = null;
+        stopwatchStartBtn.textContent = 'Resume'; 
+        stopwatchStartBtn.classList.remove('hidden'); 
+        stopwatchStopBtn.classList.add('hidden'); 
+        stopwatchResetBtn.textContent = 'Reset'; // Lap button becomes Reset button
+    }
+    
+    function resetStopwatch() {
+        // If running, 'Reset' button functions as 'Lap'
+        if (stopwatchInterval) {
+            const lapTime = `${document.getElementById('stopwatch-m').textContent}:${document.getElementById('stopwatch-s').textContent}.${document.getElementById('stopwatch-ms').textContent}`;
+            const lapEl = document.createElement('p'); 
+            lapEl.className = 'py-1 border-b border-gray-700 flex justify-between px-4';
+            lapEl.innerHTML = `<span>Lap ${lapsContainer.children.length + 1}</span> <span>${lapTime}</span>`;
+            lapsContainer.prepend(lapEl); 
+            return;
+        }
+        
+        // If stopped, 'Reset' button functions as 'Reset'
+        clearInterval(stopwatchInterval); 
+        stopwatchMilliseconds = 0; 
+        updateStopwatchDisplay(); 
+        stopwatchStartBtn.textContent = 'Start'; 
+        lapsContainer.innerHTML = ''; // Clear laps
+        stopwatchResetBtn.textContent = 'Lap'; // Reset back to lap text
+    }
+    
+    stopwatchStartBtn.addEventListener('click', startStopwatch); 
+    stopwatchStopBtn.addEventListener('click', stopStopwatch); 
+    stopwatchResetBtn.addEventListener('click', resetStopwatch);
+
+    // --- CORE CLOCK & ALARM LOGIC ---
+    const daysMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    
+    function tick() {
+        const now = new Date();
+        
+        // Update world clock if visible
+        renderWorldClocks(); 
+        
+        // Get current time components for alarm check
+        const currentHour24 = now.getHours();
+        const currentHour12 = currentHour24 % 12 === 0 ? 12 : currentHour24 % 12;
+        const currentMinute = now.getMinutes();
+        const currentSeconds = now.getSeconds();
+        const currentAmPm = currentHour24 >= 12 ? 'PM' : 'AM';
+        const currentDay = daysMap[now.getDay()];
+
+        // Check alarms only once per minute (at currentSeconds === 0)
+        if (currentSeconds === 0 && !alarmSound) {
+            for (const alarm of alarms) {
+                if (
+                    alarm.active && 
+                    alarm.hour === currentHour12 && 
+                    alarm.minute === currentMinute && 
+                    alarm.ampm === currentAmPm && 
+                    alarm.days.includes(currentDay)
+                ) {
+                    triggerAlarm(alarm);
+                    break; // Only trigger one alarm at a time
+                }
+            }
+        }
+    }
+    
+    function triggerAlarm(alarm) {
+        const minuteStr = String(alarm.minute).padStart(2, '0');
+        showAlert(`Alarm Ringing`, `${alarm.hour}:${minuteStr} ${alarm.ampm}`);
+        playAlarmSound(); // Start the ringtone
+    }
+
+    // --- UTILITY & SOUND FUNCTIONS (Web Audio API) ---
+    function playAlarmSound() {
+        // Prevents multiple sound instances
+        if (alarmSound) return; 
+
+        // Create nodes
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        // Connect nodes
+        oscillator.connect(gainNode); 
+        gainNode.connect(audioContext.destination); 
+        
+        // Oscillator properties for a distinct tone
+        oscillator.type = 'triangle'; 
+        oscillator.frequency.value = 1000; 
+        
+        // Start the oscillator immediately
+        oscillator.start();
+        
+        // Create a pulsing effect by rapidly changing the gain (volume)
+        const interval = setInterval(() => { 
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime); 
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime + 0.05); 
+        }, 500); // Pulse every 500ms
+
+        alarmSound = { oscillator, interval };
+    }
+
+    function stopAlarmSound() {
+        if (alarmSound) { 
+            clearInterval(alarmSound.interval); 
+            alarmSound.oscillator.stop(); 
+            alarmSound = null; 
+        }
+    }
+
+    function showAlert(title, message = '') {
+        document.getElementById('alert-title').textContent = title;
+        document.getElementById('alert-message').textContent = message;
+        document.getElementById('alert-modal').classList.remove('hidden');
+    }
+    
+    document.getElementById('alert-ok').addEventListener('click', () => {
+         document.getElementById('alert-modal').classList.add('hidden');
+         stopAlarmSound(); // Stop the sound when the user dismisses the alert
+    });
+    
+    // --- INITIAL LOAD ---
+    renderAlarms();
+    
+    // Set the main clock tick to run every second (1000ms)
+    setInterval(tick, 1000); 
+});
+</script>
+
+</body>
+</html>
